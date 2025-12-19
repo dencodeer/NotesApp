@@ -1,9 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="gray">#FF757575</color>
-    <color name="gray_light">#FFE0E0E0</color>
+    <color name="primary_50">#E0F7FA</color>
+    <color name="primary_100">#B2EBF2</color>
+    <color name="primary_200">#80DEEA</color>
+    <color name="primary_300">#4DD0E1</color>
+    <color name="primary_400">#26C6DA</color>
+    <color name="primary_800">#00BCD4</color>
+    <color name="primary_600">#00ACC1</color>
+    <color name="primary_700">#0097A7</color>
+    <color name="primary_500">#00838F</color>
+    <color name="primary_900">#006064</color>
+
+    <color name="secondary_100">#BBDEFB</color>
+    <color name="secondary_200">#90CAF9</color>
+    <color name="secondary_400">#42A5F5</color>
+    <color name="secondary_700">#1976D2</color>
+    <color name="secondary_900">#0D47A1</color>
+
+    <color name="purple_500">@color/primary_500</color>
+    <color name="purple_700">@color/primary_700</color>
+    <color name="teal_200">@color/primary_200</color>
+    <color name="teal_700">@color/primary_700</color>
+
+    <color name="black">#1A1A1A</color>
+    <color name="white">#FFFFFF</color>
+    <color name="gray">#78909C</color>
+    <color name="gray_light">#ECEFF1</color>
+    <color name="gray_100">#F5F7FA</color>
+    <color name="gray_300">#CFD8DC</color>
+    <color name="gray_500">#78909C</color>
+    <color name="gray_700">#455A64</color>
+    <color name="gray_900">#263238</color>
+
+    <color name="success">#4CAF50</color>
+    <color name="warning">#FF9800</color>
+    <color name="error">#F44336</color>
+
+    <color name="colorText">#1A237E</color>
 </resources>

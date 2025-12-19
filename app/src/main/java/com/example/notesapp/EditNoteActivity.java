@@ -3,16 +3,15 @@ package com.example.notesapp;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
-
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.textfield.TextInputEditText;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class EditNoteActivity extends AppCompatActivity {
-
-    private EditText editTitle;
-    private EditText editDescription;
-    private CheckBox editFavorite;
+    private TextInputEditText editTitle;
+    private TextInputEditText editDescription;
+    private MaterialCheckBox editFavorite;
     private Button saveButton;
     private int notePosition = -1;
 
@@ -20,6 +19,10 @@ public class EditNoteActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_edit_note);
+
+        MaterialToolbar toolbar = findViewById(R.id.toolbar_edit);
+        setSupportActionBar(toolbar);
+        toolbar.setNavigationOnClickListener(v -> finish());
 
         editTitle = findViewById(R.id.edit_title);
         editDescription = findViewById(R.id.edit_description);
@@ -29,7 +32,10 @@ public class EditNoteActivity extends AppCompatActivity {
         Intent intent = getIntent();
         if (intent != null) {
             notePosition = intent.getIntExtra("note_position", -1);
+
             if (notePosition != -1) {
+                toolbar.setTitle(R.string.edit_note_title);
+
                 String title = intent.getStringExtra("note_title");
                 String description = intent.getStringExtra("note_description");
                 boolean favorite = intent.getBooleanExtra("note_favorite", false);
@@ -37,6 +43,8 @@ public class EditNoteActivity extends AppCompatActivity {
                 editTitle.setText(title);
                 editDescription.setText(description);
                 editFavorite.setChecked(favorite);
+            } else {
+                toolbar.setTitle(R.string.new_note_title);
             }
         }
 

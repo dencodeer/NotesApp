@@ -25,11 +25,11 @@
     <string name="date6">20.04.2024</string>
     <string name="date7">21.04.2024</string>
 
+    <string name="edit_note">Редактировать заметку</string>
     <string name="hint_title">Заголовок заметки</string>
     <string name="hint_description">Текст заметки</string>
     <string name="favorite">В избранное</string>
     <string name="save">Сохранить</string>
-    <string name="edit_note">Редактировать заметку</string>
     <string name="new_note">Новая заметка</string>
 
     <string name="add">Добавить</string>
@@ -37,4 +37,8 @@
 
     <string name="edit">Редактировать</string>
     <string name="delete">Удалить</string>
+
+    <string name="edit_note_title">Редактировать заметку</string>
+    <string name="new_note_title">Новая заметка</string>
+
 </resources>
