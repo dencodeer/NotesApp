@@ -66,4 +66,8 @@ public class NotesSourceImpl implements NotesSource {
     public void clearNotes() {
         dataSource.clear();
     }
+
+    @Override
+    public void loadFromDatabase() {
+    }
 }

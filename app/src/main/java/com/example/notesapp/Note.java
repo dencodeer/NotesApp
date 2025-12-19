@@ -1,10 +1,13 @@
 package com.example.notesapp;
 
-class Note {
+public class Note {
     private String title;
     private String description;
     private String date;
     private boolean isFavorite;
+
+    public Note() {
+    }
 
     public Note(String title, String description, String date, boolean isFavorite) {
         this.title = title;

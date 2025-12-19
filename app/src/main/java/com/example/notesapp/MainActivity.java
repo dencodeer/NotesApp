@@ -8,19 +8,17 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 public class MainActivity extends AppCompatActivity {
-
     private static final int REQUEST_CODE_ADD_NOTE = 100;
     private static final int REQUEST_CODE_EDIT_NOTE = 101;
-
     private NotesSource data;
     private NotesAdapter adapter;
 
@@ -28,13 +26,18 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-
         setSupportActionBar(findViewById(R.id.toolbar));
-
         RecyclerView recyclerView = findViewById(R.id.recycler_view);
-        data = new NotesSourceImpl(getResources()).init();
+
+        // Используем SharedPreferences
+        data = new NotesSourceSharedPref(this);
 
         initRecyclerView(recyclerView, data);
+        FloatingActionButton fab = findViewById(R.id.fab);
+        fab.setOnClickListener(view -> {
+            Intent intent = new Intent(MainActivity.this, EditNoteActivity.class);
+            startActivityForResult(intent, REQUEST_CODE_ADD_NOTE);
+        });
     }
 
     @Override
@@ -45,11 +48,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_add) {
-            Intent intent = new Intent(MainActivity.this, EditNoteActivity.class);
-            startActivityForResult(intent, REQUEST_CODE_ADD_NOTE);
-            return true;
-        } else if (item.getItemId() == R.id.action_clear) {
+        if (item.getItemId() == R.id.action_clear) {
             data.clearNotes();
             adapter.notifyDataSetChanged();
             return true;
@@ -60,13 +59,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent dataIntent) {
         super.onActivityResult(requestCode, resultCode, dataIntent);
-
         if (resultCode == RESULT_OK && dataIntent != null) {
             int position = dataIntent.getIntExtra("note_position", -1);
             String title = dataIntent.getStringExtra("note_title");
             String description = dataIntent.getStringExtra("note_description");
             boolean favorite = dataIntent.getBooleanExtra("note_favorite", false);
-
             String currentDate = new java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault()).format(new java.util.Date());
             Note newNote = new Note(title, description, currentDate, favorite);
 
@@ -92,7 +89,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onContextItemSelected(@NonNull MenuItem item) {
         int position = adapter.getMenuPosition();
-
         if (item.getItemId() == R.id.action_edit) {
             Note note = data.getNote(position);
             Intent intent = new Intent(MainActivity.this, EditNoteActivity.class);
@@ -112,17 +108,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void initRecyclerView(RecyclerView recyclerView, NotesSource data) {
         recyclerView.setHasFixedSize(true);
-
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         recyclerView.setLayoutManager(layoutManager);
-
         adapter = new NotesAdapter(data, MainActivity.this);
         recyclerView.setAdapter(adapter);
-
         DividerItemDecoration itemDecoration = new DividerItemDecoration(this, LinearLayoutManager.VERTICAL);
         itemDecoration.setDrawable(getResources().getDrawable(R.drawable.separator, null));
         recyclerView.addItemDecoration(itemDecoration);
-
         adapter.setOnItemClickListener(new NotesAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(View view, int position) {

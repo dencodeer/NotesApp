@@ -7,4 +7,5 @@ public interface NotesSource {
     void updateNote(int position, Note note);
     void addNote(Note note);
     void clearNotes();
+    void loadFromDatabase();
 }
