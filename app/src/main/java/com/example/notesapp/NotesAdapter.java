@@ -1,29 +1,38 @@
 package com.example.notesapp;
 
-import android.app.Activity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import java.util.List;
 
 public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.ViewHolder> {
-
-    private NotesSource dataSource;
-    private Activity activity;
+    private List<Note> notes;
     private OnItemClickListener itemClickListener;
-    private int menuPosition;
+    private OnItemLongClickListener itemLongClickListener;
 
-    public int getMenuPosition() {
-        return menuPosition;
+    public interface OnItemClickListener {
+        void onItemClick(int position);
     }
 
-    public NotesAdapter(NotesSource dataSource, Activity activity) {
-        this.dataSource = dataSource;
-        this.activity = activity;
+    public interface OnItemLongClickListener {
+        boolean onItemLongClick(View view, int position);
+    }
+
+    public void setNotes(List<Note> notes) {
+        this.notes = notes;
+        notifyDataSetChanged();
+    }
+
+    public void setOnItemClickListener(OnItemClickListener listener) {
+        this.itemClickListener = listener;
+    }
+
+    public void setOnItemLongClickListener(OnItemLongClickListener listener) {
+        this.itemLongClickListener = listener;
     }
 
     @NonNull
@@ -36,28 +45,33 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.ViewHolder> 
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        holder.bind(dataSource.getNote(position));
-        holder.registerContextMenu();
+        Note note = notes.get(position);
+        holder.bind(note);
+
+        holder.itemView.setOnClickListener(v -> {
+            if (itemClickListener != null) {
+                itemClickListener.onItemClick(position);
+            }
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            if (itemLongClickListener != null) {
+                return itemLongClickListener.onItemLongClick(v, position);
+            }
+            return false;
+        });
     }
 
     @Override
     public int getItemCount() {
-        return dataSource.size();
+        return notes != null ? notes.size() : 0;
     }
 
-    public void setOnItemClickListener(OnItemClickListener itemClickListener) {
-        this.itemClickListener = itemClickListener;
-    }
-
-    public interface OnItemClickListener {
-        void onItemClick(View view, int position);
-    }
-
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        private final TextView title;
-        private final TextView description;
-        private final TextView date;
-        private final CheckBox favorite;
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        private TextView title;
+        private TextView description;
+        private TextView date;
+        private CheckBox favorite;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -65,28 +79,6 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.ViewHolder> 
             description = itemView.findViewById(R.id.description);
             date = itemView.findViewById(R.id.date);
             favorite = itemView.findViewById(R.id.favorite);
-
-            itemView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (itemClickListener != null) {
-                        itemClickListener.onItemClick(v, getAdapterPosition());
-                    }
-                }
-            });
-        }
-
-        private void registerContextMenu() {
-            if (activity != null) {
-                itemView.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override
-                    public boolean onLongClick(View v) {
-                        menuPosition = getAdapterPosition();
-                        return false;
-                    }
-                });
-                activity.registerForContextMenu(itemView);
-            }
         }
 
         public void bind(Note note) {
@@ -94,6 +86,7 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.ViewHolder> 
             description.setText(note.getDescription());
             date.setText(note.getDate());
             favorite.setChecked(note.isFavorite());
+            favorite.setClickable(false);
         }
     }
 }
