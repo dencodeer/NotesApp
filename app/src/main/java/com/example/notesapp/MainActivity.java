@@ -1,15 +1,28 @@
 package com.example.notesapp;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.ContextMenu;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 public class MainActivity extends AppCompatActivity {
+
+    private static final int REQUEST_CODE_ADD_NOTE = 100;
+    private static final int REQUEST_CODE_EDIT_NOTE = 101;
+
+    private NotesSource data;
+    private NotesAdapter adapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -19,9 +32,82 @@ public class MainActivity extends AppCompatActivity {
         setSupportActionBar(findViewById(R.id.toolbar));
 
         RecyclerView recyclerView = findViewById(R.id.recycler_view);
-        NotesSource data = new NotesSourceImpl(getResources()).init();
+        data = new NotesSourceImpl(getResources()).init();
 
         initRecyclerView(recyclerView, data);
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.notes_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_add) {
+            Intent intent = new Intent(MainActivity.this, EditNoteActivity.class);
+            startActivityForResult(intent, REQUEST_CODE_ADD_NOTE);
+            return true;
+        } else if (item.getItemId() == R.id.action_clear) {
+            data.clearNotes();
+            adapter.notifyDataSetChanged();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent dataIntent) {
+        super.onActivityResult(requestCode, resultCode, dataIntent);
+
+        if (resultCode == RESULT_OK && dataIntent != null) {
+            int position = dataIntent.getIntExtra("note_position", -1);
+            String title = dataIntent.getStringExtra("note_title");
+            String description = dataIntent.getStringExtra("note_description");
+            boolean favorite = dataIntent.getBooleanExtra("note_favorite", false);
+
+            String currentDate = new java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault()).format(new java.util.Date());
+            Note newNote = new Note(title, description, currentDate, favorite);
+
+            if (requestCode == REQUEST_CODE_ADD_NOTE) {
+                data.addNote(newNote);
+                adapter.notifyItemInserted(data.size() - 1);
+                RecyclerView recyclerView = findViewById(R.id.recycler_view);
+                recyclerView.smoothScrollToPosition(data.size() - 1);
+            } else if (requestCode == REQUEST_CODE_EDIT_NOTE && position != -1) {
+                data.updateNote(position, newNote);
+                adapter.notifyItemChanged(position);
+            }
+        }
+    }
+
+    @Override
+    public void onCreateContextMenu(ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo) {
+        super.onCreateContextMenu(menu, v, menuInfo);
+        MenuInflater inflater = getMenuInflater();
+        inflater.inflate(R.menu.context_menu, menu);
+    }
+
+    @Override
+    public boolean onContextItemSelected(@NonNull MenuItem item) {
+        int position = adapter.getMenuPosition();
+
+        if (item.getItemId() == R.id.action_edit) {
+            Note note = data.getNote(position);
+            Intent intent = new Intent(MainActivity.this, EditNoteActivity.class);
+            intent.putExtra("note_position", position);
+            intent.putExtra("note_title", note.getTitle());
+            intent.putExtra("note_description", note.getDescription());
+            intent.putExtra("note_favorite", note.isFavorite());
+            startActivityForResult(intent, REQUEST_CODE_EDIT_NOTE);
+            return true;
+        } else if (item.getItemId() == R.id.action_delete) {
+            data.deleteNote(position);
+            adapter.notifyItemRemoved(position);
+            return true;
+        }
+        return super.onContextItemSelected(item);
     }
 
     private void initRecyclerView(RecyclerView recyclerView, NotesSource data) {
@@ -30,7 +116,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         recyclerView.setLayoutManager(layoutManager);
 
-        NotesAdapter adapter = new NotesAdapter(data);
+        adapter = new NotesAdapter(data, MainActivity.this);
         recyclerView.setAdapter(adapter);
 
         DividerItemDecoration itemDecoration = new DividerItemDecoration(this, LinearLayoutManager.VERTICAL);

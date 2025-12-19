@@ -1,5 +1,6 @@
 package com.example.notesapp;
 
+import android.app.Activity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,10 +13,17 @@ import androidx.recyclerview.widget.RecyclerView;
 public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.ViewHolder> {
 
     private NotesSource dataSource;
+    private Activity activity;
     private OnItemClickListener itemClickListener;
+    private int menuPosition;
 
-    public NotesAdapter(NotesSource dataSource) {
+    public int getMenuPosition() {
+        return menuPosition;
+    }
+
+    public NotesAdapter(NotesSource dataSource, Activity activity) {
         this.dataSource = dataSource;
+        this.activity = activity;
     }
 
     @NonNull
@@ -29,6 +37,7 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.ViewHolder> 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         holder.bind(dataSource.getNote(position));
+        holder.registerContextMenu();
     }
 
     @Override
@@ -65,6 +74,19 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.ViewHolder> 
                     }
                 }
             });
+        }
+
+        private void registerContextMenu() {
+            if (activity != null) {
+                itemView.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View v) {
+                        menuPosition = getAdapterPosition();
+                        return false;
+                    }
+                });
+                activity.registerForContextMenu(itemView);
+            }
         }
 
         public void bind(Note note) {
