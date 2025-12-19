@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Мои заметки</string>
+
+    <string name="title1">Покупки</string>
+    <string name="title2">Работа</string>
+    <string name="title3">Учеба</string>
+    <string name="title4">Идеи</string>
+    <string name="title5">Спорт</string>
+    <string name="title6">Финансы</string>
+    <string name="title7">Отдых</string>
+
+    <string name="description1">Купить молоко, хлеб и яйца</string>
+    <string name="description2">Завершить отчет к пятнице</string>
+    <string name="description3">Подготовиться к экзамену по Java</string>
+    <string name="description4">Новая фича для приложения заметок</string>
+    <string name="description5">Пробежка в парке в 18:00</string>
+    <string name="description6">Оплатить счета за коммуналку</string>
+    <string name="description7">Сходить в кино на выходных</string>
+
+    <string name="date1">15.04.2024</string>
+    <string name="date2">16.04.2024</string>
+    <string name="date3">17.04.2024</string>
+    <string name="date4">18.04.2024</string>
+    <string name="date5">19.04.2024</string>
+    <string name="date6">20.04.2024</string>
+    <string name="date7">21.04.2024</string>
+</resources>
