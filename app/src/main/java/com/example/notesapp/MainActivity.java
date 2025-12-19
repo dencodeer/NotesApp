@@ -1,43 +1,46 @@
 package com.example.notesapp;
 
-import android.Manifest;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ObjectAnimator;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.example.notesapp.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
-    private static final int REQUEST_CODE_EDIT_NOTE = 100;
-    private static final int PERMISSION_REQUEST_CODE = 200;
-
+    private ActivityMainBinding binding;
+    private boolean isFabExpanded = false;
     private NotesViewModel viewModel;
     private NotesAdapter adapter;
-    private NotificationHelper notificationHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
+        View view = binding.getRoot();
+        setContentView(view);
 
-        Toolbar toolbar = findViewById(R.id.toolbar);
+        Toolbar toolbar = binding.toolbar;
         setSupportActionBar(toolbar);
 
-        notificationHelper = new NotificationHelper(this);
-        checkNotificationPermission();
+        viewModel = new ViewModelProvider(this).get(NotesViewModel.class);
 
-        RecyclerView recyclerView = findViewById(R.id.recycler_view);
+        setupRecyclerView();
+        setupFabMenu();
+        setInitialFabState();
+        setupObservers();
+    }
+
+    private void setupRecyclerView() {
+        RecyclerView recyclerView = binding.recyclerView;
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         adapter = new NotesAdapter();
@@ -47,8 +50,17 @@ public class MainActivity extends AppCompatActivity {
         itemDecoration.setDrawable(getResources().getDrawable(R.drawable.separator, null));
         recyclerView.addItemDecoration(itemDecoration);
 
-        viewModel = new ViewModelProvider(this).get(NotesViewModel.class);
+        adapter.setOnItemClickListener(position -> {
+            Toast.makeText(this, "Заметка: " + position, Toast.LENGTH_SHORT).show();
+        });
 
+        adapter.setOnItemLongClickListener((v, position) -> {
+            showContextMenu(v, position);
+            return true;
+        });
+    }
+
+    private void setupObservers() {
         viewModel.getNotes().observe(this, notes -> {
             adapter.setNotes(notes);
         });
@@ -64,59 +76,150 @@ public class MainActivity extends AppCompatActivity {
                 openEditNoteActivity(noteAction.position, noteAction.note);
             }
         });
+    }
 
-        adapter.setOnItemClickListener(position -> {
-            Toast.makeText(this, "Заметка: " + position, Toast.LENGTH_SHORT).show();
+    private void setupFabMenu() {
+        binding.fab.setOnClickListener(v -> {
+            if (isFabExpanded) {
+                collapseFabMenu();
+            } else {
+                expandFabMenu();
+            }
         });
 
-        adapter.setOnItemLongClickListener((view, position) -> {
-            openContextMenu(view, position);
-            return true;
-        });
-
-        FloatingActionButton fab = findViewById(R.id.fab);
-        fab.setOnClickListener(view -> {
-            Intent intent = new Intent(MainActivity.this, EditNoteActivity.class);
+        binding.optionTextContainer.setOnClickListener(v -> {
+            Intent intent = new Intent(this, EditNoteActivity.class);
             intent.putExtra("mode", "add");
-            startActivityForResult(intent, REQUEST_CODE_EDIT_NOTE);
+            startActivityForResult(intent, 100);
+            collapseFabMenu();
         });
+
+        binding.optionImageContainer.setOnClickListener(v -> {
+            Toast.makeText(this, "Функция 'Добавить картинку' в разработке", Toast.LENGTH_SHORT).show();
+            collapseFabMenu();
+        });
+
+        binding.optionVoiceContainer.setOnClickListener(v -> {
+            Toast.makeText(this, "Функция 'Добавить голос' в разработке", Toast.LENGTH_SHORT).show();
+            collapseFabMenu();
+        });
+
+        binding.transparentBackground.setOnClickListener(v -> collapseFabMenu());
     }
 
-    private void checkNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this,
-                    Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-
-                ActivityCompat.requestPermissions(this,
-                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                        PERMISSION_REQUEST_CODE);
-            }
-        }
+    private void setInitialFabState() {
+        binding.transparentBackground.setAlpha(0f);
+        binding.optionTextContainer.setAlpha(0f);
+        binding.optionTextContainer.setClickable(false);
+        binding.optionImageContainer.setAlpha(0f);
+        binding.optionImageContainer.setClickable(false);
+        binding.optionVoiceContainer.setAlpha(0f);
+        binding.optionVoiceContainer.setClickable(false);
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
-                                           @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    private void expandFabMenu() {
+        isFabExpanded = true;
 
-        if (requestCode == PERMISSION_REQUEST_CODE) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this, "Разрешение на уведомления получено", Toast.LENGTH_SHORT).show();
-            }
-        }
+        ObjectAnimator.ofFloat(binding.plusImageview, "rotation", 0f, 135f)
+                .setDuration(300).start();
+
+        ObjectAnimator.ofFloat(binding.optionTextContainer, "translationY", -200f).start();
+        ObjectAnimator.ofFloat(binding.optionImageContainer, "translationY", -140f).start();
+        ObjectAnimator.ofFloat(binding.optionVoiceContainer, "translationY", -80f).start();
+
+        binding.optionTextContainer.animate()
+                .alpha(1f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.optionTextContainer.setClickable(true);
+                    }
+                });
+
+        binding.optionImageContainer.animate()
+                .alpha(1f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.optionImageContainer.setClickable(true);
+                    }
+                });
+
+        binding.optionVoiceContainer.animate()
+                .alpha(1f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.optionVoiceContainer.setClickable(true);
+                    }
+                });
+
+        binding.transparentBackground.animate()
+                .alpha(0.7f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.transparentBackground.setClickable(true);
+                    }
+                });
     }
 
-    private void openEditNoteActivity(int position, Note note) {
-        Intent intent = new Intent(this, EditNoteActivity.class);
-        intent.putExtra("mode", "edit");
-        intent.putExtra("position", position);
-        intent.putExtra("title", note.getTitle());
-        intent.putExtra("description", note.getDescription());
-        intent.putExtra("favorite", note.isFavorite());
-        startActivityForResult(intent, REQUEST_CODE_EDIT_NOTE);
+    private void collapseFabMenu() {
+        isFabExpanded = false;
+
+        ObjectAnimator.ofFloat(binding.plusImageview, "rotation", 135f, 0f)
+                .setDuration(300).start();
+
+        ObjectAnimator.ofFloat(binding.optionTextContainer, "translationY", 0f).start();
+        ObjectAnimator.ofFloat(binding.optionImageContainer, "translationY", 0f).start();
+        ObjectAnimator.ofFloat(binding.optionVoiceContainer, "translationY", 0f).start();
+
+        binding.optionTextContainer.animate()
+                .alpha(0f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.optionTextContainer.setClickable(false);
+                    }
+                });
+
+        binding.optionImageContainer.animate()
+                .alpha(0f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.optionImageContainer.setClickable(false);
+                    }
+                });
+
+        binding.optionVoiceContainer.animate()
+                .alpha(0f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.optionVoiceContainer.setClickable(false);
+                    }
+                });
+
+        binding.transparentBackground.animate()
+                .alpha(0f)
+                .setDuration(300)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        binding.transparentBackground.setClickable(false);
+                    }
+                });
     }
 
-    private void openContextMenu(View view, int position) {
+    private void showContextMenu(View view, int position) {
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Выберите действие")
                 .setItems(new String[]{"Редактировать", "Удалить"}, (dialog, which) -> {
@@ -129,11 +232,21 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
+    private void openEditNoteActivity(int position, Note note) {
+        Intent intent = new Intent(this, EditNoteActivity.class);
+        intent.putExtra("mode", "edit");
+        intent.putExtra("position", position);
+        intent.putExtra("title", note.getTitle());
+        intent.putExtra("description", note.getDescription());
+        intent.putExtra("favorite", note.isFavorite());
+        startActivityForResult(intent, 100);
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == REQUEST_CODE_EDIT_NOTE && resultCode == RESULT_OK && data != null) {
+        if (requestCode == 100 && resultCode == RESULT_OK && data != null) {
             String mode = data.getStringExtra("mode");
             String title = data.getStringExtra("title");
             String description = data.getStringExtra("description");
@@ -141,7 +254,6 @@ public class MainActivity extends AppCompatActivity {
 
             if ("add".equals(mode)) {
                 viewModel.addNote(title, description, favorite);
-                notificationHelper.showNoteAddedNotification(title);
             } else if ("edit".equals(mode)) {
                 int position = data.getIntExtra("position", -1);
                 if (position != -1) {
@@ -149,20 +261,5 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         }
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(android.view.Menu menu) {
-        getMenuInflater().inflate(R.menu.notes_menu, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull android.view.MenuItem item) {
-        if (item.getItemId() == R.id.action_clear) {
-            viewModel.clearAllNotes();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 }
